@@ -902,16 +902,20 @@ function JobWorkspace({
   const [serviceRequest, setServiceRequest] = useState<CustomerRequest | null>(
     null,
   );
-  const [sources, setSources] = useState<Record<string, string>>({});
   const [savingStatus, setSavingStatus] = useState<string | null>(null);
   const [statusError, setStatusError] = useState("");
-  async function updateStatus(serviceId: string, status: string) {
+  async function updateStatus(service: Service, status: string, source?: string) {
+    const serviceId = service.id;
     setSavingStatus(serviceId);
     setStatusError("");
     try {
       await api(`/api/v1/services/${serviceId}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status, source: sources[serviceId] || null }),
+        body: JSON.stringify({
+          status,
+          source,
+          proposal_id: service.proposal?.id,
+        }),
       });
       await refresh();
     } catch (reason) {
@@ -1087,7 +1091,7 @@ function JobWorkspace({
                                 savingStatus === service.id
                               }
                               onChange={(event) =>
-                                updateStatus(service.id, event.target.value)
+                                updateStatus(service, event.target.value)
                               }
                               className="h-8 rounded-md border border-[#bdccc4] bg-white px-2 text-xs font-semibold text-[#36584c] outline-none disabled:opacity-50"
                             >
@@ -1095,9 +1099,14 @@ function JobWorkspace({
                               <option value="WAITING_FOR_CUSTOMER">
                                 Waiting on customer
                               </option>
-                              <option value="APPROVED">Approved</option>
-                              <option value="IN_PROGRESS">In progress</option>
-                              <option value="COMPLETED">Completed</option>
+                              <optgroup
+                                label="Authorized work"
+                                disabled={service.proposal?.status !== "APPROVED"}
+                              >
+                                <option value="APPROVED">Approved</option>
+                                <option value="IN_PROGRESS">In progress</option>
+                                <option value="COMPLETED">Completed</option>
+                              </optgroup>
                               <option value="CANCELLED">Cancelled</option>
                             </select>
                           </label>
@@ -1105,26 +1114,33 @@ function JobWorkspace({
                       </div>
                       {service.proposal?.status === "PENDING" &&
                         job.status === "OPEN" && (
-                          <label className="mt-2 block text-sm">
-                            Approval source{" "}
-                            <select
-                              aria-label={
-                                "Approval source for " + service.title
-                              }
-                              value={sources[service.id] || ""}
-                              onChange={(e) =>
-                                setSources((v) => ({
-                                  ...v,
-                                  [service.id]: e.target.value,
-                                }))
-                              }
-                            >
-                              <option value="">Unspecified</option>
-                              <option value="PHONE">Phone</option>
-                              <option value="IN_PERSON">In person</option>
-                              <option value="CHAT">Chat</option>
-                            </select>
-                          </label>
+                          <form
+                            key={service.proposal.id}
+                            className="mt-3 flex flex-wrap items-center gap-3 text-sm"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              const form = new FormData(event.currentTarget);
+                              void updateStatus(service, "APPROVED", String(form.get("source")));
+                            }}
+                          >
+                            <label>
+                              Approval source{" "}
+                              <select
+                                name="source"
+                                aria-label={"Approval source for " + service.title}
+                                required
+                                defaultValue=""
+                              >
+                                <option value="">Choose source</option>
+                                <option value="PHONE">Phone</option>
+                                <option value="IN_PERSON">In person</option>
+                                <option value="CHAT">Chat</option>
+                              </select>
+                            </label>
+                            <Button type="submit" disabled={savingStatus === service.id}>
+                              Record approval for {money(service.proposal.subtotal_cents)}
+                            </Button>
+                          </form>
                         )}
                       {service.proposal && (
                         <div className="mt-5 border-t border-[#e5ebe7] pt-4">

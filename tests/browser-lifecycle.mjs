@@ -83,6 +83,23 @@ try {
   await page.getByRole("button", { name: /Robin Driver.*1 unread/ }).click();
   await page.getByRole("button", { name: "Open messages" }).click();
   await page.getByText("Please call before pickup.").waitFor();
+  const belt = page.locator("article").filter({
+    has: page.getByLabel("Status for Belt squeal"),
+  });
+  await belt.getByText("Revise proposal").click();
+  await belt.getByLabel("Revised work description").fill("Replace belt");
+  await belt.getByLabel("Revised price").fill("85");
+  await belt.getByRole("button", { name: "Issue revised proposal" }).click();
+  const source = belt.getByLabel("Approval source for Belt squeal");
+  await source.waitFor();
+  assert.equal(await source.inputValue(), "");
+  const record = belt.getByRole("button", { name: "Record approval for $85.00" });
+  await record.click();
+  assert.equal(await source.evaluate((select) => select.validity.valueMissing), true);
+  await source.selectOption("PHONE");
+  await record.click();
+  await record.waitFor({ state: "hidden" });
+  assert.equal(await belt.getByLabel("Status for Belt squeal").inputValue(), "APPROVED");
   console.log("Mechanic desktop and customer mobile browser checks passed.");
 } finally {
   await browser.close();

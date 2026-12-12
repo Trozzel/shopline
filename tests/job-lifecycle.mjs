@@ -133,6 +133,16 @@ const image = await fetch(base + "/api/v1/portal/photos/" + photo, {
 });
 assert.deepEqual(Buffer.from(await image.arrayBuffer()), tinyPng);
 const decisionPath = (i) => "/portal/proposals/" + services[i].proposal.id;
+const changeStatus = (service, body, status = 200) =>
+  call("/services/" + service.id + "/status", body, { method: "PATCH", status });
+for (const status of ["IN_PROGRESS", "COMPLETED"]) {
+  await changeStatus(services[0], { status, source: "PHONE" }, 400);
+}
+await changeStatus(services[0], {
+  status: "APPROVED",
+  proposal_id: services[0].proposal.id,
+}, 400);
+assert.equal(await waiting(), 2);
 await call(decisionPath(0), { decision: "APPROVED" }, customer);
 assert.equal(await waiting(), 1);
 await call(
@@ -147,15 +157,38 @@ assert.equal(
 );
 await call(path + "/messages", { body: "Yes." });
 await call(decisionPath(1), { decision: "DECLINED" }, customer);
+await changeStatus(services[1], { status: "COMPLETED" }, 400);
 const revision = await call(
   path + "/proposals/" + services[1].proposal.id + "/revision",
   { description: "Replacement belt", cents: 8500 },
+);
+const approval = { status: "APPROVED", source: "PHONE" };
+await changeStatus(
+  services[1],
+  { ...approval, proposal_id: services[1].proposal.id },
+  409,
 );
 await call(
   "/portal/proposals/" + revision.id,
   { decision: "APPROVED" },
   customer,
 );
+const inspection = await call(
+  path + "/services",
+  {
+    title: "Check battery",
+    origin: "DISCOVERED",
+    labor_description: "Complimentary battery test",
+    labor_cents: 0,
+    customer_approval_required: true,
+  },
+  { status: 201 },
+);
+await changeStatus(inspection, { ...approval, proposal_id: inspection.proposal.id });
+const authorized = await call("/portal", undefined, customer);
+assert.equal(authorized.services.find((s) => s.id === inspection.id).decision, "APPROVED");
+await changeStatus(inspection, { status: "IN_PROGRESS" });
+await changeStatus(inspection, { status: "COMPLETED" });
 for (const service of services)
   await call(
     "/services/" + service.id + "/status",
@@ -183,6 +216,13 @@ await call("/portal", undefined, { ...customer, status: 404 });
 token = replacement;
 assert.equal((await call("/portal", undefined, customer)).invoice.total, 19425);
 await call(path + "/archive", { archived: true });
+const archived = await call("/portal", undefined, customer);
+assert.equal(archived.invoice.total, 19425);
+await call(
+  "/portal/messages",
+  { body: "After archive" },
+  { ...customer, status: 400 },
+);
 assert.equal(
   (await call("/dashboard")).find((j) => j.id === job.id).archived,
   true,

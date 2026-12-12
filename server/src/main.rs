@@ -187,6 +187,7 @@ struct CreateService {
 }
 #[derive(Deserialize)]
 struct UpdateServiceStatus {
+    proposal_id: Option<Uuid>,
     source: Option<String>,
     status: String,
 }
@@ -639,14 +640,57 @@ async fn update_service_status(
         )
     })?;
     let job_id = sqlx::query_scalar::<_, Uuid>("SELECT s.job_id FROM services s JOIN jobs j ON j.id=s.job_id WHERE s.id=$1 AND j.shop_id=$2 AND j.archived_at IS NULL AND j.status='OPEN' FOR UPDATE OF j").bind(service_id).bind(mechanic.shop_id).fetch_optional(&mut *tx).await.map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "Could not update service.".into()))?.ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "Service not found.".into()))?;
-    sqlx::query("UPDATE services SET status=$2::service_status, completed_at=CASE WHEN $2='COMPLETED' AND completed_at IS NULL THEN now() ELSE completed_at END, cancelled_at=CASE WHEN $2='CANCELLED' AND cancelled_at IS NULL THEN now() ELSE cancelled_at END WHERE id=$1").bind(service_id).bind(&input.status).execute(&mut *tx).await.map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "Could not update service.".into()))?;
     if matches!(
         input.status.as_str(),
         "APPROVED" | "IN_PROGRESS" | "COMPLETED"
     ) {
-        let approvals = sqlx::query_as::<_, (Uuid, String)>("UPDATE proposals SET status='APPROVED' WHERE service_id=$1 AND status='PENDING' RETURNING id,authorization_statement").bind(service_id).fetch_all(&mut *tx).await.map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "Could not authorize proposal.".into()))?;
-        for approval in approvals {
-            sqlx::query("INSERT INTO proposal_decisions (proposal_id,decision,actor,recorded_by_mechanic_id,authorization_statement,source) VALUES ($1,'APPROVED','MECHANIC',$2,$3,$4::decision_source)").bind(approval.0).bind(mechanic.id).bind(approval.1).bind(input.source.as_deref().filter(|s|matches!(*s,"PHONE"|"IN_PERSON"|"CHAT"))).execute(&mut *tx).await.map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "Could not record authorization.".into()))?;
+        // The job lock serializes revisions and customer decisions with this check.
+        let (proposal, status, statement): (Uuid, String, String) = sqlx::query_as(
+            "SELECT id, status::text, authorization_statement FROM proposals
+             WHERE service_id=$1 ORDER BY version DESC LIMIT 1",
+        )
+        .bind(service_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(portal::db_error)?
+        .ok_or_else(|| ApiError::bad("This service needs an estimate."))?;
+
+        if input.proposal_id.is_some_and(|id| id != proposal) {
+            return Err(ApiError(
+                StatusCode::CONFLICT,
+                "Estimate changed. Refresh the job.".into(),
+            ));
+        }
+        if status == "PENDING" && input.status == "APPROVED" {
+            let source = input
+                .source
+                .as_deref()
+                .filter(|s| matches!(*s, "PHONE" | "IN_PERSON" | "CHAT"))
+                .ok_or_else(|| ApiError::bad("Choose how the customer approved this estimate."))?;
+            if input.proposal_id != Some(proposal) {
+                return Err(ApiError::bad("Select the estimate to approve."));
+            }
+            sqlx::query("UPDATE proposals SET status='APPROVED' WHERE id=$1")
+                .bind(proposal)
+                .execute(&mut *tx)
+                .await
+                .map_err(portal::db_error)?;
+            sqlx::query(
+                "INSERT INTO proposal_decisions
+                 (proposal_id,decision,actor,recorded_by_mechanic_id,authorization_statement,source)
+                 VALUES ($1,'APPROVED','MECHANIC',$2,$3,$4::decision_source)",
+            )
+            .bind(proposal)
+            .bind(mechanic.id)
+            .bind(statement)
+            .bind(source)
+            .execute(&mut *tx)
+            .await
+            .map_err(portal::db_error)?;
+        } else if status != "APPROVED" {
+            return Err(ApiError::bad(
+                "Approve the current estimate before starting work.",
+            ));
         }
     } else if input.status == "CANCELLED" {
         sqlx::query(
@@ -662,6 +706,7 @@ async fn update_service_status(
             )
         })?;
     }
+    sqlx::query("UPDATE services SET status=$2::service_status, completed_at=CASE WHEN $2='COMPLETED' AND completed_at IS NULL THEN now() ELSE completed_at END, cancelled_at=CASE WHEN $2='CANCELLED' AND cancelled_at IS NULL THEN now() ELSE cancelled_at END WHERE id=$1").bind(service_id).bind(&input.status).execute(&mut *tx).await.map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "Could not update service.".into()))?;
     sqlx::query("UPDATE jobs SET updated_at=now() WHERE id=$1")
         .bind(job_id)
         .execute(&mut *tx)

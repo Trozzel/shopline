@@ -522,7 +522,7 @@ async fn access(tx: &mut Tx<'_>, headers: &HeaderMap) -> ApiResult<(Uuid, Uuid, 
         .get("x-job-access")
         .and_then(|v| v.to_str().ok())
         .ok_or_else(missing)?;
-    sqlx::query_as("SELECT j.id,j.customer_id,j.status::text FROM jobs j JOIN job_access_tokens t ON t.job_id=j.id WHERE token_digest=$1 AND revoked_at IS NULL AND expires_at>now() AND j.archived_at IS NULL FOR UPDATE OF j,t")
+    sqlx::query_as("SELECT j.id,j.customer_id,j.status::text FROM jobs j JOIN job_access_tokens t ON t.job_id=j.id WHERE token_digest=$1 AND revoked_at IS NULL AND expires_at>now() AND (j.archived_at IS NULL OR j.status='COMPLETED') FOR UPDATE OF j,t")
         .bind(digest(token)).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or_else(missing)
 }
 async fn messages(tx: &mut Tx<'_>, id: Uuid) -> ApiResult<Value> {
