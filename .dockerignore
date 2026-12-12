@@ -1,0 +1,11 @@
+.git
+node_modules
+server/target
+server/.env*
+.env*
+.next
+.vinext
+.wrangler
+dist
+outputs
+work

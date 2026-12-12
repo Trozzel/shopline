@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: shopline-web}}
+  template:
+    metadata: {labels: {app: shopline-web}}
+    spec:
+      containers:
+      - name: web
+        image: ghcr.io/replace-me/shopline-web:latest
+        ports: [{containerPort: 3000}]
+        readinessProbe: {httpGet: {path: /, port: 3000}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web}
+spec:
+  selector: {app: shopline-web}
+  ports: [{port: 80, targetPort: 3000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: shopline}
+spec:
+  tls: [{hosts: [shopline.example.com], secretName: shopline-tls}]
+  rules:
+  - host: shopline.example.com
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend: {service: {name: api, port: {number: 80}}}
+      - path: /
+        pathType: Prefix
+        backend: {service: {name: web, port: {number: 80}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: notifications}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: shopline-notifications}}
+  template:
+    metadata: {labels: {app: shopline-notifications}}
+    spec:
+      containers:
+      - name: worker
+        image: ghcr.io/replace-me/shopline-notifications:latest
+        envFrom: [{secretRef: {name: shopline-api-runtime}}]
