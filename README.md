@@ -7,11 +7,18 @@
 </p>
 
 <p align="center">
+  <a href="#videos">Videos</a> ·
   <a href="#at-the-shop">At the shop</a> ·
   <a href="#on-the-customers-phone">Customer portal</a> ·
   <a href="#run-shopline-locally">Local setup</a> ·
   <a href="#verification">Verification</a>
 </p>
+
+## Videos
+
+1. [Shopline overview](https://youtu.be/o5Y5R0VLp1Y)
+2. [Tutorial 1 | Create a repair job and send an estimate](https://youtu.be/hOQdacKBF7A)
+3. [Tutorial 2 | Get repair approval, invoice, and record payment](https://youtu.be/-EHgNB7069E)
 
 ![Shopline dashboard with four jobs, two requests awaiting approval, and one unread message](docs/screenshots/mechanic-dashboard.png)
 
