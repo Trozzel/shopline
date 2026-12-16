@@ -1,0 +1,16 @@
+[Unit]
+Description=Install the tested Shopline website
+After=network-online.target apache2.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=shopline-site
+StateDirectory=shopline-site
+ExecStart=/usr/bin/python3 -I /usr/local/lib/shopline-site/update.py
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+TimeoutStartSec=5min

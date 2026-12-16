@@ -1,0 +1,60 @@
+name: Shopline website
+on:
+  pull_request:
+    branches: [main]
+    paths: ['marketing/**', 'deploy/life-org/**', '.github/workflows/shopline-site.yml']
+  push:
+    branches: [main]
+    paths: ['marketing/**', 'deploy/life-org/**', '.github/workflows/shopline-site.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Validate deployment and public files
+        run: |
+          bash -n deploy/life-org/install.sh
+          python3 deploy/life-org/test_site.py
+          node --check marketing/public/site.js
+      - name: Exercise the website in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.66.0
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs"
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory marketing/public &
+          trap 'kill $!' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:4173/ >/dev/null
+          node marketing/check.mjs
+
+  release:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Identify a merged pull request
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eo pipefail
+          count=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            | jq '[.[] | select(.merged_at and .base.ref == "main" and .merge_commit_sha == env.GITHUB_SHA)] | length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        if: steps.merge.outputs.count != '0'
+        with:
+          fetch-depth: 0
+      - name: Advance the website release branch without force
+        if: steps.merge.outputs.count != '0'
+        run: git push origin "$GITHUB_SHA:refs/heads/deploy/shopline-site"

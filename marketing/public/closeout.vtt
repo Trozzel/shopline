@@ -1,0 +1,153 @@
+WEBVTT
+
+00:00.530 --> 00:04.503
+The estimates are ready. Let’s open the
+link as the customer, then go
+
+00:04.503 --> 00:06.518
+back to the shop to finish the job.
+
+00:07.340 --> 00:11.647
+Open the job link on a phone. Under Brake
+Squeal, review the labor, the
+
+00:11.647 --> 00:12.921
+parts, and the total.
+
+00:13.740 --> 00:19.178
+Tap Approve $215.00. The portal now shows
+Proposal approved for the brake
+
+00:19.178 --> 00:19.551
+work.
+
+00:20.373 --> 00:25.052
+Scroll to the belt estimate and tap
+Decline. The shop can send a revised
+
+00:25.052 --> 00:26.936
+proposal if the work changes.
+
+00:27.773 --> 00:32.144
+In Job Messages, write a note asking for a
+text when the car is ready,
+
+00:32.144 --> 00:33.518
+then tap Send Message.
+
+00:34.340 --> 00:38.990
+Back at the shop, the job board flags the
+unread message. Open Robin’s
+
+00:38.990 --> 00:40.252
+job from the board.
+
+00:41.073 --> 00:45.271
+At the bottom of the job, select Open
+Messages to read the customer’s
+
+00:45.271 --> 00:45.575
+note.
+
+00:46.407 --> 00:50.679
+When the brake repair is done, set the
+brake service to Completed. Leave
+
+00:50.679 --> 00:52.577
+the declined belt work as it is.
+
+00:53.407 --> 00:57.333
+Under Service Updates, choose the brake
+service, write a quick update,
+
+00:57.333 --> 00:58.567
+and click Post Update.
+
+00:59.407 --> 01:03.819
+Go to Invoice and click Preview Draft. If
+you need sales tax on the
+
+01:03.819 --> 01:06.651
+invoice, enter a rate and select Apply Tax.
+
+01:07.473 --> 01:11.963
+The draft includes the completed brake
+work. Check the total, then click
+
+01:11.963 --> 01:13.024
+Finalize Invoice.
+
+01:13.840 --> 01:18.286
+With online payments enabled for the shop,
+the customer can pay as soon as
+
+01:18.286 --> 01:19.789
+you finalize the invoice.
+
+01:20.640 --> 01:26.038
+On the customer’s phone, reopen the job
+link, scroll to the invoice, and
+
+01:26.038 --> 01:29.412
+tap Pay by Card. This invoice is for
+$215.00.
+
+01:30.273 --> 01:34.636
+Shopline opens Stripe’s hosted checkout.
+We’re simulating the checkout
+
+01:34.636 --> 01:36.630
+here, so no money changes hands.
+
+01:37.473 --> 01:41.553
+After returning to the job, the customer
+may briefly see Waiting for Card
+
+01:41.553 --> 01:42.727
+Payment Confirmation.
+
+01:43.573 --> 01:48.171
+Back at the shop, wait for Paid Online by
+Card to appear on the invoice.
+
+01:48.171 --> 01:49.576
+Then select Close Job.
+
+01:50.440 --> 01:54.921
+The customer can still review the paid
+invoice on the private link for 48
+
+01:54.921 --> 01:56.762
+hours after you close the job.
+
+01:57.607 --> 02:01.747
+If the customer wants to pay at pickup,
+select Take Payment at Shop before
+
+02:01.747 --> 02:02.810
+collecting payment.
+
+02:03.673 --> 02:08.010
+If card checkout is already in progress,
+select Stop Checkout and Take
+
+02:08.010 --> 02:12.470
+Payment Here. Wait for the manual payment
+controls. If the invoice shows
+
+02:12.470 --> 02:14.824
+paid, the payment is already complete.
+
+02:15.673 --> 02:19.946
+Once the manual controls appear, collect
+payment at the shop, choose the
+
+02:19.946 --> 02:21.964
+method, and select Record Payment.
+
+02:22.806 --> 02:26.865
+That’s a complete repair in Shopline, from
+the customer’s first concern
+
+02:26.865 --> 02:28.122
+to paid and picked up.
